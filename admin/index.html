@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com; media-src blob:; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Portfolyo — Projeler</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #121316; --surface: #1a1b1f; --surface-2: #222328; --text: #ecebe8; --text-2: #a9a7a2; --muted: #6f6d69; --line: rgba(236, 235, 232, 0.08); --accent: #e8a54b; --danger: #d0675a; --mono: "IBM Plex Mono", ui-monospace, monospace; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 32px; background: rgba(18, 19, 22, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; font-weight: 500; }
+  header h1 span { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-left: 8px; }
+  .actions { display: flex; gap: 8px; align-items: center; }
+  .status { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-right: 8px; }
+  .status.err { color: var(--danger); }
+  .btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; transition: background-color .2s, border-color .2s; }
+  .btn:hover { border-color: rgba(236, 235, 232, 0.2); }
+  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 500; }
+  .btn.ghost { background: none; }
+  a.btn { display: grid; place-items: center; color: inherit; text-decoration: none; }
+  .btn.danger:hover { color: var(--danger); border-color: var(--danger); }
+  main { max-width: 880px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; }
+  .card-head .n { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .card-head .tools { display: flex; gap: 4px; }
+  .card-head .tools .btn { height: 32px; padding: 0 10px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); }
+  label .hint { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  input, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; transition: border-color .2s; }
+  input:focus, textarea:focus { border-color: rgba(236, 235, 232, 0.24); outline: none; }
+  textarea { min-height: 112px; resize: vertical; }
+  .full { grid-column: 1 / -1; }
+  .add { border: 1px dashed rgba(236, 235, 232, 0.16); background: none; border-radius: 14px; height: 56px; color: var(--text-2); cursor: pointer; }
+  .add:hover { color: var(--text); border-color: rgba(236, 235, 232, 0.3); }
+  [hidden] { display: none !important; }
+  input[type=file] { padding: 6px; font-size: 13px; }
+  @media (max-width: 640px) { header { padding: 12px 16px; flex-wrap: wrap; } main { padding: 16px; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Projeler<span>admin</span></h1>
+  <div class="actions">
+    <span class="status" id="status" role="status"></span>
+    <a class="btn ghost" href="/" target="_blank" rel="noopener">Siteyi aç</a>
+    <button class="btn ghost" id="logout" hidden>Çıkış</button>
+    <button class="btn primary" id="save" hidden>Kaydet</button>
+  </div>
+</header>
+<main>
+  <form class="card" id="login">
+    <label>GitHub erişim anahtarı<input type="password" id="token" autocomplete="current-password" required></label>
+    <label><span class="hint">Sadece zekotha444.github.io deposu, Contents: Read and write. Anahtar bu sekme kapanınca silinir.</span></label>
+    <button class="btn primary">Bağlan</button>
+  </form>
+  <div id="list" style="display: contents"></div>
+</main>
+
+<script>
+const FIELDS = [
+  ['title', 'tr', 'Başlık', 'TR'], ['title', 'en', 'Başlık', 'EN'],
+  ['kind', 'tr', 'Tür', 'TR · örn. Emlak ofisleri için CRM'], ['kind', 'en', 'Tür', 'EN'],
+  ['desc', 'tr', 'Açıklama', 'TR'], ['desc', 'en', 'Açıklama', 'EN'],
+];
+let projects = [];
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const status = (text, err) => { const s = $('#status'); s.textContent = text; s.classList.toggle('err', !!err); };
+const blank = () => ({ title: { tr: '', en: '' }, kind: { tr: '', en: '' }, desc: { tr: '', en: '' }, tags: [], link: 'GitHub', url: '', video: '', pdf: '', features: { tr: [], en: [] } });
+
+function field(labelText, hint, input) { return el('label', {}, el('span', {}, labelText, ' ', el('span', { className: 'hint' }, hint)), input); }
+
+function render() {
+  const list = $('#list'); list.replaceChildren();
+  projects.forEach((p, i) => {
+    const grid = el('div', { className: 'grid' });
+    FIELDS.forEach(([key, lang, name, hint]) => {
+      const input = key === 'desc' ? el('textarea') : el('input', { type: 'text' });
+      input.value = p[key][lang]; input.oninput = () => { p[key][lang] = input.value; dirty(); };
+      const f = field(name, hint, input); grid.append(f);
+    });
+    const tags = el('input', { type: 'text', value: p.tags.join(', ') });
+    tags.oninput = () => { p.tags = tags.value.split(',').map((t) => t.trim()).filter(Boolean); dirty(); };
+    grid.append(Object.assign(field('Teknolojiler', 'virgülle ayır · C#, React, SQL', tags), { className: 'full' }));
+    const url = el('input', { type: 'url', value: p.url, placeholder: 'https://' });
+    url.oninput = () => { p.url = url.value.trim(); dirty(); };
+    const link = el('input', { type: 'text', value: p.link });
+    link.oninput = () => { p.link = link.value; dirty(); };
+    grid.append(field('Link', 'boş bırakılabilir', url), field('Link yazısı', 'örn. GitHub, Canlı site', link));
+    grid.append(media(p, 'video', '.mp4,video/mp4', 'Video'), media(p, 'pdf', '.pdf,application/pdf', 'PDF'));
+    ['tr', 'en'].forEach((lang) => {
+      const ta = el('textarea', { value: (p.features?.[lang] || []).join('\n') });
+      ta.oninput = () => { p.features = p.features || { tr: [], en: [] }; p.features[lang] = ta.value.split('\n').map((t) => t.trim()).filter(Boolean); dirty(); };
+      grid.append(field('Öne çıkanlar', lang.toUpperCase() + ' · her satır bir madde', ta));
+    });
+
+    const move = (d) => { const j = i + d; if (j < 0 || j >= projects.length) return; [projects[i], projects[j]] = [projects[j], projects[i]]; dirty(); render(); };
+    const tools = el('div', { className: 'tools' },
+      el('button', { className: 'btn ghost', textContent: 'Yukarı', disabled: i === 0, onclick: () => move(-1) }),
+      el('button', { className: 'btn ghost', textContent: 'Aşağı', disabled: i === projects.length - 1, onclick: () => move(1) }),
+      el('button', { className: 'btn ghost danger', textContent: 'Sil', onclick: () => { if (confirm(`"${p.title.tr || p.title.en || 'Adsız'}" silinsin mi?`)) { projects.splice(i, 1); dirty(); render(); } } }));
+    list.append(el('section', { className: 'card' }, el('div', { className: 'card-head' }, el('span', { className: 'n', textContent: String(i + 1).padStart(2, '0') }), tools), grid));
+  });
+  list.append(el('button', { className: 'add', textContent: '+ Yeni proje', onclick: () => { projects.push(blank()); dirty(); render(); list.querySelector('.card:last-of-type input').focus(); } }));
+}
+
+let changed = false;
+function dirty() { changed = true; status('Kaydedilmedi'); }
+addEventListener('beforeunload', (e) => { if (changed) e.preventDefault(); });
+
+const API = 'https://api.github.com/repos/zekotha444/zekotha444.github.io';
+const MAX = 25 * 1024 * 1024;
+const pending = new Map();
+let token = sessionStorage.getItem('gh') || '';
+let head = '';
+
+async function gh(path, body, method) {
+  const r = await fetch(API + path, {
+    method: method || (body ? 'POST' : 'GET'), cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+    body: body && JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error({ 401: 'Anahtar geçersiz ya da süresi dolmuş', 403: 'Anahtarın yazma izni yok', 404: 'Depo bulunamadı ya da anahtar bu depoyu görmüyor' }[r.status] || `GitHub hatası (${r.status})`);
+  return r.json();
+}
+
+const b64 = (blob) => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = no; f.readAsDataURL(blob); });
+const slug = (name) => name.replace(/\.[^.]*$/, '').toLowerCase().replaceAll('ı', 'i').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'dosya';
+
+function poster(file) {
+  return new Promise((done) => {
+    const v = document.createElement('video'); v.muted = true; v.preload = 'auto';
+    const end = (blob) => { URL.revokeObjectURL(v.src); done(blob); };
+    v.onloadedmetadata = () => { v.currentTime = Math.min(1, v.duration / 2); };
+    v.onseeked = () => { const c = el('canvas', { width: v.videoWidth, height: v.videoHeight }); c.getContext('2d').drawImage(v, 0, 0); c.toBlob(end, 'image/jpeg', 0.82); };
+    v.onerror = () => end(null);
+    v.src = URL.createObjectURL(file);
+  });
+}
+
+function media(p, key, accept, name) {
+  const inp = el('input', { type: 'file', accept });
+  const ext = key === 'video' ? 'mp4' : 'pdf';
+  inp.onchange = async () => {
+    const file = inp.files[0]; if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.' + ext)) { inp.value = ''; return status(`Sadece .${ext} yüklenebilir`, true); }
+    if (file.size > MAX) { inp.value = ''; return status('Dosya 25 MB’den büyük, küçültüp tekrar seç', true); }
+    const base = `assets/${slug(file.name)}-${Date.now().toString(36)}`;
+    pending.set(`${base}.${ext}`, file);
+    if (ext === 'mp4') { const img = await poster(file); if (img) pending.set(`${base}.jpg`, img); }
+    p[key] = `${base}.${ext}`; dirty(); render();
+  };
+  const f = field(name, p[key] ? p[key].replace('assets/', '') : 'dosya yok', inp);
+  if (p[key]) f.append(el('button', { className: 'btn ghost danger', type: 'button', textContent: name + ' kaldır', onclick: () => { p[key] = ''; dirty(); render(); } }));
+  return f;
+}
+
+async function load() {
+  status('Yükleniyor');
+  head = (await gh('/git/ref/heads/main')).object.sha;
+  const file = await gh('/contents/data/projects.json?ref=' + head);
+  const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, '')), (c) => c.charCodeAt(0))));
+  projects = (d.projects || []).map((p) => ({ ...blank(), ...p, title: { ...blank().title, ...p.title }, kind: { ...blank().kind, ...p.kind }, desc: { ...blank().desc, ...p.desc } }));
+  $('#login').hidden = true; $('#save').hidden = false; $('#logout').hidden = false;
+  render(); status('');
+}
+
+async function save() {
+  if (projects.some((p) => !(p.title.tr || p.title.en))) throw new Error('Başlığı olmayan proje var');
+  if (projects.some((p) => p.url && !/^https?:\/\/\S+$/.test(p.url))) throw new Error('Linkler http:// ya da https:// ile başlamalı');
+  if ((await gh('/git/ref/heads/main')).object.sha !== head) throw new Error('Depo bu sırada değişti, sayfayı yenile');
+  const used = new Set(projects.flatMap((p) => [p.video, p.video && p.video.replace(/mp4$/, 'jpg'), p.pdf]));
+  const tree = [{ path: 'data/projects.json', mode: '100644', type: 'blob', content: JSON.stringify({ projects }) }];
+  for (const [path, file] of pending) {
+    if (!used.has(path)) continue;
+    status('Yükleniyor · ' + path.replace('assets/', ''));
+    const blob = await gh('/git/blobs', { content: await b64(file), encoding: 'base64' });
+    tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
+  }
+  const parent = await gh('/git/commits/' + head);
+  const next = await gh('/git/trees', { base_tree: parent.tree.sha, tree });
+  const commit = await gh('/git/commits', { message: 'Projeler güncellendi', tree: next.sha, parents: [head] });
+  await gh('/git/refs/heads/main', { sha: commit.sha }, 'PATCH');
+  head = commit.sha; pending.clear();
+}
+
+$('#save').onclick = async () => {
+  const btn = $('#save'); btn.disabled = true; status('Kaydediliyor');
+  try { await save(); changed = false; status('Kaydedildi · site 1-2 dakikada güncellenir'); }
+  catch (e) { status(e.message, true); }
+  btn.disabled = false;
+};
+$('#login').onsubmit = async (e) => {
+  e.preventDefault(); token = $('#token').value.trim();
+  try { await load(); sessionStorage.setItem('gh', token); $('#token').value = ''; }
+  catch (err) { status(err.message, true); }
+};
+$('#logout').onclick = () => { sessionStorage.removeItem('gh'); location.reload(); };
+
+if (window.top !== window.self) document.body.replaceChildren();
+else if (token) load().catch((e) => status(e.message, true));
+</script>
+</body>
+</html>
